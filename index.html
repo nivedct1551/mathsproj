@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Image Detector</title>
+    <style>
+        :root {
+            --bg-color: #0f1115;
+            --container-bg: #1e2129;
+            --text-main: #f0f0f0;
+            --text-muted: #94a3b8;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --success: #10b981;
+            --danger: #ef4444;
+            --border: #334155;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 550px;
+            width: 100%;
+            background-color: var(--container-bg);
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+
+        h1 {
+            margin-top: 0;
+            font-size: 2rem;
+            color: var(--text-main);
+            letter-spacing: -0.025em;
+        }
+
+        p.description {
+            color: var(--text-muted);
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .upload-area {
+            border: 2px dashed var(--border);
+            border-radius: 8px;
+            padding: 40px 20px;
+            margin-bottom: 24px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+
+        .upload-area:hover {
+            border-color: var(--accent);
+            background-color: rgba(59, 130, 246, 0.05);
+        }
+
+        .upload-area input[type="file"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .upload-icon {
+            font-size: 40px;
+            margin-bottom: 15px;
+            color: var(--text-muted);
+        }
+
+        .file-name {
+            margin-top: 10px;
+            font-size: 0.9em;
+            color: var(--accent);
+            word-break: break-all;
+        }
+
+        button {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            width: 100%;
+        }
+
+        button:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .result-box {
+            margin-top: 30px;
+            padding: 24px;
+            border-radius: 8px;
+            background-color: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .result-ai {
+            color: var(--danger);
+        }
+
+        .result-real {
+            color: var(--success);
+        }
+
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            border-top: 1px solid var(--border);
+            padding-top: 20px;
+        }
+
+        .error {
+            color: var(--danger);
+            margin-top: 15px;
+            background-color: rgba(239, 68, 68, 0.1);
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 0.95rem;
+        }
+
+        .formula {
+            background-color: rgba(0, 0, 0, 0.4);
+            padding: 12px;
+            border-radius: 6px;
+            font-family: Consolas, Monaco, monospace;
+            font-size: 0.85rem;
+            margin: 15px 0;
+            color: #d1d5db;
+        }
+
+        .loading {
+            display: none;
+            margin-top: 20px;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--accent);
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>Detect AI vs Real Images</h1>
+        <p class="description">
+            An image analysis proof-of-concept using the Laplacian operator.
+            Upload an image to calculate its sharpness score (variance) and classify its origin.
+        </p>
+
+        <form method="POST" enctype="multipart/form-data" id="uploadForm">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📁</div>
+                <div id="uploadText">Click or drag image to upload</div>
+                <input type="file" name="image" id="fileInput" accept="image/*" required>
+                <div class="file-name" id="fileName"></div>
+            </div>
+
+            <button type="submit" id="submitBtn">Analyze Image</button>
+            <div class="loading" id="loadingIndicator">
+                <div class="spinner"></div> Processing Laplacian filter...
+            </div>
+        </form>
+
+        {% if error %}
+        <div class="error">{{ error }}</div>
+        {% endif %}
+
+        {% if result %}
+        <div class="result-box">
+            <div class="result-title {% if result == 'Sharp / Likely AI' %}result-ai{% else %}result-real{% endif %}">
+                {{ result }}
+            </div>
+            <p style="font-size: 0.9rem; margin-top:5px; color: var(--text-muted)">
+                Based on Laplacian Variance, threshold = {{ threshold }}
+            </p>
+            <div class="formula">
+                score = var(Laplacian(Image))
+            </div>
+            <div class="metric">
+                <span>Calculated Sharpness Score:</span>
+                <span style="color: var(--text-main); font-weight: bold;">{{ "%.2f"|format(score) }}</span>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const fileName = document.getElementById('fileName');
+        const uploadText = document.getElementById('uploadText');
+        const uploadForm = document.getElementById('uploadForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+
+        fileInput.addEventListener('change', function (e) {
+            if (e.target.files.length > 0) {
+                fileName.textContent = e.target.files[0].name;
+                uploadText.style.display = 'none';
+            } else {
+                fileName.textContent = '';
+                uploadText.style.display = 'block';
+            }
+        });
+
+        uploadForm.addEventListener('submit', function () {
+            submitBtn.style.display = 'none';
+            loadingIndicator.style.display = 'block';
+            // Hide previous results/errors if they exist
+            const resultBox = document.querySelector('.result-box');
+            if (resultBox) resultBox.style.display = 'none';
+            const errorBox = document.querySelector('.error');
+            if (errorBox) errorBox.style.display = 'none';
+        });
+    </script>
+</body>
+
+</html>
